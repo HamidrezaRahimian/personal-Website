@@ -5,7 +5,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   exit;
 }
 
-$receiving_email_address = 'hamidrezarahimian15@gmail.com';
+$receiving_email_address = 'alexrahimian1@gmail.com';
 
 $name = trim($_POST['name'] ?? '');
 $email = trim($_POST['email'] ?? '');
