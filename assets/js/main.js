@@ -231,4 +231,49 @@
   window.addEventListener('load', navmenuScrollspy);
   document.addEventListener('scroll', navmenuScrollspy);
 
+  /**
+   * Spatial motion system: scroll depth, cursor feedback and tactile cards.
+   * Kept framework-free and disabled when reduced motion is requested.
+   */
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducedMotion && window.matchMedia('(pointer: fine)').matches) {
+    document.querySelectorAll('.portfolio-content, .service-item, .project-card, .portfolio-story-card').forEach(card => {
+      card.classList.add('motion-tilt');
+      card.addEventListener('pointermove', (event) => {
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - .5;
+        const y = (event.clientY - rect.top) / rect.height - .5;
+        card.style.setProperty('--tilt-x', `${-y * 9}deg`);
+        card.style.setProperty('--tilt-y', `${x * 11}deg`);
+        card.style.setProperty('--glow-x', `${(x + .5) * 100}%`);
+        card.style.setProperty('--glow-y', `${(y + .5) * 100}%`);
+      });
+      card.addEventListener('pointerleave', () => {
+        card.style.setProperty('--tilt-x', '0deg');
+        card.style.setProperty('--tilt-y', '0deg');
+      });
+    });
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    if (reducedMotion) return;
+    const ripple = document.createElement('span');
+    ripple.className = 'motion-ripple';
+    ripple.style.left = `${event.clientX}px`;
+    ripple.style.top = `${event.clientY}px`;
+    document.body.appendChild(ripple);
+    ripple.addEventListener('animationend', () => ripple.remove());
+  });
+
+  document.querySelectorAll('a[href]').forEach(link => {
+    link.addEventListener('click', (event) => {
+      const url = new URL(link.href, location.href);
+      const isPageMove = url.origin === location.origin && url.pathname !== location.pathname;
+      if (!isPageMove || reducedMotion || event.ctrlKey || event.metaKey || link.target === '_blank') return;
+      event.preventDefault();
+      document.body.classList.add('is-page-leaving');
+      setTimeout(() => { location.href = url.href; }, 720);
+    });
+  });
+
 })();
