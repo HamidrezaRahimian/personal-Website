@@ -86,6 +86,7 @@
         <li><a href="#about"><i class="bi bi-person navicon"></i> About</a></li>
         <li><a href="#resume"><i class="bi bi-file-earmark-text navicon"></i> Resume</a></li>
         <li><a href="#projects"><i class="bi bi-kanban navicon"></i> Projects</a></li>
+        <li><a href="#signal-runner"><i class="bi bi-controller navicon"></i> Mini Game</a></li>
         <li><a href="#portfolio"><i class="bi bi-images navicon"></i> Portfolio</a></li>
         <li><a href="#services"><i class="bi bi-hdd-stack navicon"></i> Services</a></li>
         <li><a href="#principles"><i class="bi bi-compass navicon"></i> Principles</a></li>
@@ -638,6 +639,54 @@
       </div>
     </section><!-- /Projects Section -->
 
+    <!-- Signal Runner Mini Game -->
+    <section id="signal-runner" class="signal-runner section dark-background">
+      <div class="container section-title" data-aos="fade-up">
+        <span class="game-eyebrow">Interactive break / 01</span>
+        <h2>Signal Runner</h2>
+        <p>
+          Keep the data stream alive. Move through the network, collect blue packets, and avoid corrupted nodes.
+          The signal accelerates the longer you survive.
+        </p>
+      </div>
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+        <div class="game-shell">
+          <div class="game-toolbar" aria-label="Signal Runner statistics">
+            <div><span>Score</span><strong id="game-score">0000</strong></div>
+            <div><span>Packets</span><strong id="game-packets">00</strong></div>
+            <div><span>Best</span><strong id="game-best">0000</strong></div>
+            <div class="game-status"><i></i><span id="game-state">System ready</span></div>
+          </div>
+
+          <div class="game-stage">
+            <canvas id="signal-game" width="960" height="480"
+              aria-label="Signal Runner game. Use arrow keys, W and S, or drag to move. Press Space to start."
+              tabindex="0"></canvas>
+
+            <div class="game-intro" id="game-intro">
+              <div class="game-signal-icon" aria-hidden="true"><i class="bi bi-broadcast-pin"></i></div>
+              <p class="game-kicker">Network simulation online</p>
+              <h3>Can you keep the signal alive?</h3>
+              <p>Collect packets <span class="packet-key"></span> and avoid corrupted nodes <span
+                  class="hazard-key"></span>.</p>
+              <button id="game-start" class="game-start" type="button">
+                Start transmission <i class="bi bi-arrow-right"></i>
+              </button>
+              <small>Arrow keys / W S / mouse / touch</small>
+            </div>
+          </div>
+
+          <div class="game-footer">
+            <p><i class="bi bi-info-circle"></i> Tip: collected packets briefly stabilize the signal.</p>
+            <button id="game-sound" type="button" aria-pressed="true" aria-label="Toggle game sound">
+              <i class="bi bi-volume-up"></i><span>Sound on</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section><!-- /Signal Runner Mini Game -->
+
     <!-- Portfolio Section -->
     <section id="portfolio" class="portfolio section">
       <div class="container section-title" data-aos="fade-up">
@@ -1079,6 +1128,7 @@
 
   <!-- Main JS File -->
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/signal-runner.js"></script>
 </body>
 
 </html>
