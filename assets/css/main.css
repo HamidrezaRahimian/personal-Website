@@ -1607,6 +1607,220 @@ section,
 }
 
 /*--------------------------------------------------------------
+# Signal Runner Mini Game
+--------------------------------------------------------------*/
+.signal-runner {
+  position: relative;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(20, 157, 221, .17), transparent 32%),
+    radial-gradient(circle at 5% 90%, rgba(85, 230, 255, .08), transparent 30%),
+    #040b14;
+}
+
+.signal-runner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .23;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
+}
+
+.signal-runner .section-title { padding-bottom: 34px; }
+.signal-runner .section-title p { max-width: 800px; color: rgba(255,255,255,.72); }
+.signal-runner .game-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #55e6ff;
+  font: 700 11px/1 var(--nav-font);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.game-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(85, 230, 255, .22);
+  border-radius: 18px;
+  background: rgba(3, 9, 18, .86);
+  box-shadow: 0 35px 100px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.025) inset;
+}
+
+.game-toolbar {
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(92px, 140px)) 1fr;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 22px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.game-toolbar > div:not(.game-status) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-toolbar span {
+  color: rgba(255,255,255,.46);
+  font: 600 10px/1 var(--nav-font);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.game-toolbar strong {
+  color: #fff;
+  font: 700 22px/1.2 "Roboto Mono", monospace;
+  letter-spacing: .08em;
+}
+
+.game-status {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.game-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #55e6ff;
+  box-shadow: 0 0 13px #55e6ff;
+  animation: gameStatusPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes gameStatusPulse { 50% { opacity: .35; } }
+
+.game-stage {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  min-height: 300px;
+  background: #030912;
+}
+
+#signal-game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+  cursor: crosshair;
+}
+
+#signal-game:focus-visible { box-shadow: 0 0 0 3px #55e6ff inset; }
+
+.game-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 26px;
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(circle, rgba(6,26,40,.54), rgba(3,9,18,.86));
+  backdrop-filter: blur(4px);
+  transition: opacity .3s ease, visibility .3s ease;
+}
+
+.game-intro.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.game-signal-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  border: 1px solid rgba(85,230,255,.42);
+  border-radius: 50%;
+  color: #55e6ff;
+  font-size: 24px;
+  box-shadow: 0 0 30px rgba(85,230,255,.12);
+}
+
+.game-kicker {
+  margin: 0 0 7px;
+  color: #55e6ff;
+  font: 700 10px/1 var(--nav-font);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.game-intro h3 { margin-bottom: 8px; color: #fff; font-size: clamp(24px, 4vw, 42px); }
+.game-intro > p:not(.game-kicker) { margin-bottom: 18px; color: rgba(255,255,255,.7); }
+.packet-key, .hazard-key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px;
+  vertical-align: -1px;
+  transform: rotate(45deg);
+}
+.packet-key { background: #55e6ff; box-shadow: 0 0 10px #55e6ff; }
+.hazard-key { border: 2px solid #ff496b; background: rgba(255,73,107,.17); }
+
+.game-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 999px;
+  color: #031019;
+  background: #55e6ff;
+  font: 700 13px/1 var(--nav-font);
+  box-shadow: 0 10px 28px rgba(85,230,255,.18);
+  transition: transform .25s, box-shadow .25s, background .25s;
+}
+.game-start:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 14px 36px rgba(85,230,255,.3); }
+.game-intro small { margin-top: 14px; color: rgba(255,255,255,.42); font-size: 11px; letter-spacing: .08em; }
+
+.game-footer {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 22px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+.game-footer p { margin: 0; color: rgba(255,255,255,.52); font-size: 12px; }
+.game-footer p i { margin-right: 7px; color: #55e6ff; }
+.game-footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 0;
+  border: 0;
+  color: rgba(255,255,255,.66);
+  background: transparent;
+  font-size: 12px;
+}
+.game-footer button:hover { color: #55e6ff; }
+
+@media (max-width: 767px) {
+  .game-toolbar { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 14px; }
+  .game-status { display: none; }
+  .game-toolbar strong { font-size: 17px; }
+  .game-stage { min-height: 340px; aspect-ratio: auto; }
+  .game-intro { padding: 20px; }
+  .game-footer { padding: 10px 14px; }
+  .game-footer p { max-width: 70%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-status i { animation: none; }
+  .game-intro, .game-start { transition: none; }
+}
+
+/*--------------------------------------------------------------
 # Spatial Motion System
 --------------------------------------------------------------*/
 .motion-transition {
