@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My Travel Map</title>
+<link href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet" />
+<style>
+  .tm-wrap{position:relative;width:100%;height:75vh;min-height:520px;border-radius:16px;overflow:hidden;background:#0b1a2b;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .tm-map{position:absolute;inset:0;width:100%;height:100%}
+  .tm-hud{position:absolute;top:12px;left:16px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2}
+  .tm-chip{background:rgba(0,0,0,.45);backdrop-filter:blur(6px);color:rgba(255,255,255,.88);font-size:12px;padding:4px 8px;border-radius:6px;width:fit-content}
+  .tm-legend{display:flex;gap:12px;align-items:center;font-size:11px}
+  .tm-legend i{display:inline-block;width:16px;height:2px;vertical-align:middle;margin-right:6px}
+  .tm-road i{background:#fb923c}
+  .tm-air i{background:repeating-linear-gradient(90deg,#7dd3fc 0 4px,transparent 4px 8px)}
+  .tm-pin{position:absolute;width:18px;height:18px;border:0;background:transparent;cursor:pointer;padding:0}
+  .tm-pin::before{content:"";position:absolute;inset:4px;border-radius:9999px;background:#fb923c;border:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 3px rgba(249,115,22,.2);transition:transform .15s ease}
+  .tm-pin:hover::before,.tm-pin:focus-visible::before{transform:scale(1.5)}
+  .tm-pin span{position:absolute;bottom:21px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.85);color:#fff;font-size:10px;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
+  .tm-pin:hover span,.tm-pin:focus-visible span{opacity:1}
+  .tm-pin:focus-visible{outline:1px solid #7dd3fc;outline-offset:2px;border-radius:50%}
+  .tm-pin.maplibregl-marker-covered{visibility:hidden;pointer-events:none}
+  .tm-card{position:absolute;bottom:16px;right:16px;width:300px;max-width:calc(100% - 32px);background:rgba(23,23,23,.96);backdrop-filter:blur(6px);color:#fff;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;display:none;z-index:3}
+  .tm-card b{font-size:17px}
+  .tm-card p{margin:2px 0 0;font-size:13px;color:rgba(255,255,255,.7)}
+  .tm-card button{position:absolute;top:8px;right:10px;background:none;border:0;color:rgba(255,255,255,.6);cursor:pointer;font-size:14px}
+  html.tm-embedded,html.tm-embedded body{height:100%;overflow:hidden}
+  html.tm-embedded .tm-wrap{height:100vh;min-height:100%;border-radius:0}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("tm-embedded");</script>
+</head>
+<body style="margin:0;background:#0a0a0a">
+<div class="tm-wrap">
+  <div id="tm-map" class="tm-map"></div>
+  <div class="tm-hud">
+    <div class="tm-chip" id="tm-stats"></div>
+    <div class="tm-chip tm-legend">
+      <span class="tm-road"><i></i>road</span><span class="tm-air"><i></i>flight</span>
+    </div>
+  </div>
+  <div class="tm-card" id="tm-card"><b id="tm-city"></b><p id="tm-country"></p><button onclick="document.getElementById('tm-card').style.display='none'">&#10005;</button></div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script>
+const TRIPS = [
+  {
+    "id": "shahrekord",
+    "city": "Shahrekord",
+    "country": "Iran",
+    "lat": 32.3256,
+    "lng": 50.8644
+  },
+  {
+    "id": "isfahan",
+    "city": "Isfahan",
+    "country": "Iran",
+    "lat": 32.6546,
+    "lng": 51.668
+  },
+  {
+    "id": "kashan",
+    "city": "Kashan",
+    "country": "Iran",
+    "lat": 33.9831,
+    "lng": 51.4364
+  },
+  {
+    "id": "qom",
+    "city": "Qom",
+    "country": "Iran",
+    "lat": 34.6416,
+    "lng": 50.8746
+  },
+  {
+    "id": "semnan",
+    "city": "Semnan",
+    "country": "Iran",
+    "lat": 35.5729,
+    "lng": 53.3971
+  },
+  {
+    "id": "sabzevar",
+    "city": "Sabzevar",
+    "country": "Iran",
+    "lat": 36.2126,
+    "lng": 57.6819
+  },
+  {
+    "id": "bojnurd",
+    "city": "Bojnurd",
+    "country": "Iran",
+    "lat": 37.4747,
+    "lng": 57.329
+  },
+  {
+    "id": "mashhad",
+    "city": "Mashhad",
+    "country": "Iran",
+    "lat": 36.2605,
+    "lng": 59.6168
+  },
+  {
+    "id": "kerman",
+    "city": "Kerman",
+    "country": "Iran",
+    "lat": 30.2839,
+    "lng": 57.0834
+  },
+  {
+    "id": "rafsanjan",
+    "city": "Rafsanjan",
+    "country": "Iran",
+    "lat": 30.4067,
+    "lng": 55.9939
+  },
+  {
+    "id": "iranshahr",
+    "city": "Iranshahr",
+    "country": "Iran",
+    "lat": 27.2025,
+    "lng": 60.6848
+  },
+  {
+    "id": "chabahar",
+    "city": "Chabahar",
+    "country": "Iran",
+    "lat": 25.2919,
+    "lng": 60.643
+  },
+  {
+    "id": "bandarabbas",
+    "city": "Bandar Abbas",
+    "country": "Iran",
+    "lat": 27.1865,
+    "lng": 56.2808
+  },
+  {
+    "id": "qeshm",
+    "city": "Qeshm",
+    "country": "Iran",
+    "lat": 26.9581,
+    "lng": 56.2719
+  },
+  {
+    "id": "kish",
+    "city": "Kish",
+    "country": "Iran",
+    "lat": 26.5578,
+    "lng": 53.9807
+  },
+  {
+    "id": "larestan",
+    "city": "Larestan",
+    "country": "Iran",
+    "lat": 27.6811,
+    "lng": 54.3364
+  },
+  {
+    "id": "bushehr",
+    "city": "Bushehr",
+    "country": "Iran",
+    "lat": 28.9234,
+    "lng": 50.82
+  },
+  {
+    "id": "shiraz",
+    "city": "Shiraz",
+    "country": "Iran",
+    "lat": 29.5918,
+    "lng": 52.5837
+  },
+  {
+    "id": "abadan",
+    "city": "Abadan",
+    "country": "Iran",
+    "lat": 30.3392,
+    "lng": 48.3043
+  },
+  {
+    "id": "ahvaz",
+    "city": "Ahvaz",
+    "country": "Iran",
+    "lat": 31.3183,
+    "lng": 48.6706
+  },
+  {
+    "id": "khorramabad",
+    "city": "Khorramabad",
+    "country": "Iran",
+    "lat": 33.4878,
+    "lng": 48.3558
+  },
+  {
+    "id": "ilam",
+    "city": "Ilam",
+    "country": "Iran",
+    "lat": 33.6374,
+    "lng": 46.4227
+  },
+  {
+    "id": "kermanshah",
+    "city": "Kermanshah",
+    "country": "Iran",
+    "lat": 34.3142,
+    "lng": 47.065
+  },
+  {
+    "id": "sanandaj",
+    "city": "Sanandaj",
+    "country": "Iran",
+    "lat": 35.3144,
+    "lng": 46.9923
+  },
+  {
+    "id": "baneh",
+    "city": "Baneh",
+    "country": "Iran",
+    "lat": 35.9975,
+    "lng": 45.8853
+  },
+  {
+    "id": "hamadan",
+    "city": "Hamadan",
+    "country": "Iran",
+    "lat": 34.7992,
+    "lng": 48.5146
+  },
+  {
+    "id": "tehran",
+    "city": "Tehran",
+    "country": "Iran",
+    "lat": 35.6892,
+    "lng": 51.389
+  },
+  {
+    "id": "sari",
+    "city": "Sari",
+    "country": "Iran",
+    "lat": 36.5633,
+    "lng": 53.06
+  },
+  {
+    "id": "amol",
+    "city": "Amol",
+    "country": "Iran",
+    "lat": 36.4696,
+    "lng": 52.3507
+  },
+  {
+    "id": "gorgan",
+    "city": "Gorgan",
+    "country": "Iran",
+    "lat": 36.8427,
+    "lng": 54.4436
+  },
+  {
+    "id": "rasht",
+    "city": "Rasht",
+    "country": "Iran",
+    "lat": 37.2808,
+    "lng": 49.5832
+  },
+  {
+    "id": "zanjan",
+    "city": "Zanjan",
+    "country": "Iran",
+    "lat": 36.6736,
+    "lng": 48.4787
+  },
+  {
+    "id": "qazvin",
+    "city": "Qazvin",
+    "country": "Iran",
+    "lat": 36.2688,
+    "lng": 50.0041
+  },
+  {
+    "id": "karaj",
+    "city": "Karaj",
+    "country": "Iran",
+    "lat": 35.8355,
+    "lng": 50.9915
+  },
+  {
+    "id": "tabriz",
+    "city": "Tabriz",
+    "country": "Iran",
+    "lat": 38.0962,
+    "lng": 46.2738
+  },
+  {
+    "id": "astara",
+    "city": "Astara",
+    "country": "Iran",
+    "lat": 38.4292,
+    "lng": 48.8722
+  },
+  {
+    "id": "ardabil",
+    "city": "Ardabil",
+    "country": "Iran",
+    "lat": 38.2498,
+    "lng": 48.2933
+  },
+  {
+    "id": "qorveh",
+    "city": "Qorveh",
+    "country": "Iran",
+    "lat": 35.1664,
+    "lng": 47.8046
+  },
+  {
+    "id": "urmialake",
+    "city": "Lake Urmia",
+    "country": "Iran",
+    "lat": 37.6667,
+    "lng": 45.5
+  },
+  {
+    "id": "mahabad",
+    "city": "Mahabad",
+    "country": "Iran",
+    "lat": 36.7631,
+    "lng": 45.7222
+  },
+  {
+    "id": "bukan",
+    "city": "Bukan",
+    "country": "Iran",
+    "lat": 36.5211,
+    "lng": 46.2089
+  },
+  {
+    "id": "van",
+    "city": "Van",
+    "country": "Türkiye",
+    "lat": 38.4942,
+    "lng": 43.38
+  },
+  {
+    "id": "ankara",
+    "city": "Ankara",
+    "country": "Türkiye",
+    "lat": 39.9334,
+    "lng": 32.8597
+  },
+  {
+    "id": "sivas",
+    "city": "Sivas",
+    "country": "Türkiye",
+    "lat": 39.7477,
+    "lng": 37.0179
+  },
+  {
+    "id": "trabzon",
+    "city": "Trabzon",
+    "country": "Türkiye",
+    "lat": 41.0027,
+    "lng": 39.7168
+  },
+  {
+    "id": "istanbul",
+    "city": "Istanbul",
+    "country": "Türkiye",
+    "lat": 41.0082,
+    "lng": 28.9784
+  },
+  {
+    "id": "yerevan",
+    "city": "Yerevan",
+    "country": "Armenia",
+    "lat": 40.1792,
+    "lng": 44.4991
+  },
+  {
+    "id": "gyumri",
+    "city": "Gyumri",
+    "country": "Armenia",
+    "lat": 40.7894,
+    "lng": 43.8475
+  },
+  {
+    "id": "sevan",
+    "city": "Lake Sevan",
+    "country": "Armenia",
+    "lat": 40.5561,
+    "lng": 45.0181
+  },
+  {
+    "id": "goris",
+    "city": "Goris",
+    "country": "Armenia",
+    "lat": 39.5108,
+    "lng": 46.3406
+  },
+  {
+    "id": "frankfurt",
+    "city": "Frankfurt",
+    "country": "Germany",
+    "lat": 50.1109,
+    "lng": 8.6821
+  },
+  {
+    "id": "hannover",
+    "city": "Hannover",
+    "country": "Germany",
+    "lat": 52.3759,
+    "lng": 9.732
+  },
+  {
+    "id": "hamburg",
+    "city": "Hamburg",
+    "country": "Germany",
+    "lat": 53.5511,
+    "lng": 9.9937
+  },
+  {
+    "id": "berlin",
+    "city": "Berlin",
+    "country": "Germany",
+    "lat": 52.52,
+    "lng": 13.405
+  },
+  {
+    "id": "nuremberg",
+    "city": "Nuremberg",
+    "country": "Germany",
+    "lat": 49.4521,
+    "lng": 11.0767
+  },
+  {
+    "id": "munich",
+    "city": "Munich",
+    "country": "Germany",
+    "lat": 48.1351,
+    "lng": 11.582
+  },
+  {
+    "id": "cologne",
+    "city": "Cologne",
+    "country": "Germany",
+    "lat": 50.9375,
+    "lng": 6.9603
+  },
+  {
+    "id": "amsterdam",
+    "city": "Amsterdam",
+    "country": "Netherlands",
+    "lat": 52.3676,
+    "lng": 4.9041
+  },
+  {
+    "id": "copenhagen",
+    "city": "Copenhagen",
+    "country": "Denmark",
+    "lat": 55.6761,
+    "lng": 12.5683
+  },
+  {
+    "id": "gdansk",
+    "city": "Gdańsk",
+    "country": "Poland",
+    "lat": 54.352,
+    "lng": 18.6466
+  },
+  {
+    "id": "stockholm",
+    "city": "Stockholm",
+    "country": "Sweden",
+    "lat": 59.3293,
+    "lng": 18.0686
+  },
+  {
+    "id": "luxembourg",
+    "city": "Luxembourg",
+    "country": "Luxembourg",
+    "lat": 49.6116,
+    "lng": 6.1319
+  },
+  {
+    "id": "brussels",
+    "city": "Brussels",
+    "country": "Belgium",
+    "lat": 50.8503,
+    "lng": 4.3517
+  },
+  {
+    "id": "paris",
+    "city": "Paris",
+    "country": "France",
+    "lat": 48.8566,
+    "lng": 2.3522
+  },
+  {
+    "id": "bilbao",
+    "city": "Bilbao",
+    "country": "Spain",
+    "lat": 43.263,
+    "lng": -2.935
+  },
+  {
+    "id": "mallorca",
+    "city": "Mallorca",
+    "country": "Spain",
+    "lat": 39.5696,
+    "lng": 2.6502
+  },
+  {
+    "id": "milan",
+    "city": "Milan",
+    "country": "Italy",
+    "lat": 45.4642,
+    "lng": 9.19
+  },
+  {
+    "id": "venice",
+    "city": "Venice",
+    "country": "Italy",
+    "lat": 45.4408,
+    "lng": 12.3155
+  },
+  {
+    "id": "cagliari",
+    "city": "Cagliari",
+    "country": "Italy",
+    "lat": 39.2238,
+    "lng": 9.1217
+  },
+  {
+    "id": "zurich",
+    "city": "Zurich",
+    "country": "Switzerland",
+    "lat": 47.3769,
+    "lng": 8.5417
+  },
+  {
+    "id": "vaduz",
+    "city": "Vaduz",
+    "country": "Liechtenstein",
+    "lat": 47.141,
+    "lng": 9.5209
+  },
+  {
+    "id": "innsbruck",
+    "city": "Innsbruck",
+    "country": "Austria",
+    "lat": 47.2692,
+    "lng": 11.4041
+  },
+  {
+    "id": "prague",
+    "city": "Prague",
+    "country": "Czechia",
+    "lat": 50.0755,
+    "lng": 14.4378
+  },
+  {
+    "id": "seoul",
+    "city": "Seoul",
+    "country": "South Korea",
+    "lat": 37.5665,
+    "lng": 126.978
+  },
+  {
+    "id": "incheon",
+    "city": "Incheon",
+    "country": "South Korea",
+    "lat": 37.4563,
+    "lng": 126.7052
+  },
+  {
+    "id": "sokcho",
+    "city": "Sokcho",
+    "country": "South Korea",
+    "lat": 38.2044,
+    "lng": 128.5912
+  },
+  {
+    "id": "daegu",
+    "city": "Daegu",
+    "country": "South Korea",
+    "lat": 35.8714,
+    "lng": 128.6014
+  },
+  {
+    "id": "jeju",
+    "city": "Jeju Island",
+    "country": "South Korea",
+    "lat": 33.4996,
+    "lng": 126.5312
+  },
+  {
+    "id": "bangkok",
+    "city": "Bangkok",
+    "country": "Thailand",
+    "lat": 13.7563,
+    "lng": 100.5018
+  },
+  {
+    "id": "nakhonpathom",
+    "city": "Nakhon Pathom",
+    "country": "Thailand",
+    "lat": 13.8199,
+    "lng": 100.0623
+  },
+  {
+    "id": "phuket",
+    "city": "Phuket",
+    "country": "Thailand",
+    "lat": 7.8804,
+    "lng": 98.3923
+  },
+  {
+    "id": "patong",
+    "city": "Patong",
+    "country": "Thailand",
+    "lat": 7.8965,
+    "lng": 98.2966
+  },
+  {
+    "id": "phiphi",
+    "city": "Phi Phi Islands",
+    "country": "Thailand",
+    "lat": 7.7407,
+    "lng": 98.7784
+  },
+  {
+    "id": "kualalumpur",
+    "city": "Kuala Lumpur",
+    "country": "Malaysia",
+    "lat": 3.139,
+    "lng": 101.6869
+  },
+  {
+    "id": "genting",
+    "city": "Genting Highlands",
+    "country": "Malaysia",
+    "lat": 3.4213,
+    "lng": 101.7936
+  },
+  {
+    "id": "colombo",
+    "city": "Colombo",
+    "country": "Sri Lanka",
+    "lat": 6.9271,
+    "lng": 79.8612
+  }
+];
+const LEGS = [{"from":"shahrekord","to":"isfahan","mode":"ground"},{"from":"isfahan","to":"kashan","mode":"ground"},{"from":"kashan","to":"qom","mode":"ground"},{"from":"qom","to":"semnan","mode":"ground"},{"from":"semnan","to":"sabzevar","mode":"ground"},{"from":"sabzevar","to":"bojnurd","mode":"ground"},{"from":"bojnurd","to":"mashhad","mode":"ground"},{"from":"mashhad","to":"kerman","mode":"ground"},{"from":"kerman","to":"rafsanjan","mode":"ground"},{"from":"rafsanjan","to":"iranshahr","mode":"ground"},{"from":"iranshahr","to":"chabahar","mode":"ground"},{"from":"chabahar","to":"bandarabbas","mode":"ground"},{"from":"bandarabbas","to":"qeshm","mode":"ground"},{"from":"qeshm","to":"kish","mode":"ground"},{"from":"kish","to":"larestan","mode":"ground"},{"from":"larestan","to":"bushehr","mode":"ground"},{"from":"bushehr","to":"shiraz","mode":"ground"},{"from":"shiraz","to":"shahrekord","mode":"ground"},{"from":"shahrekord","to":"bushehr","mode":"ground"},{"from":"bushehr","to":"abadan","mode":"ground"},{"from":"abadan","to":"ahvaz","mode":"ground"},{"from":"ahvaz","to":"shahrekord","mode":"ground"},{"from":"shahrekord","to":"khorramabad","mode":"ground"},{"from":"khorramabad","to":"ilam","mode":"ground"},{"from":"ilam","to":"kermanshah","mode":"ground"},{"from":"kermanshah","to":"sanandaj","mode":"ground"},{"from":"sanandaj","to":"baneh","mode":"ground"},{"from":"baneh","to":"hamadan","mode":"ground"},{"from":"hamadan","to":"shahrekord","mode":"ground"},{"from":"shahrekord","to":"tehran","mode":"ground"},{"from":"tehran","to":"sari","mode":"ground"},{"from":"sari","to":"amol","mode":"ground"},{"from":"amol","to":"gorgan","mode":"ground"},{"from":"gorgan","to":"rasht","mode":"ground"},{"from":"rasht","to":"zanjan","mode":"ground"},{"from":"zanjan","to":"qazvin","mode":"ground"},{"from":"qazvin","to":"karaj","mode":"ground"},{"from":"karaj","to":"tabriz","mode":"ground"},{"from":"tabriz","to":"astara","mode":"ground"},{"from":"astara","to":"ardabil","mode":"ground"},{"from":"ardabil","to":"qorveh","mode":"ground"},{"from":"qorveh","to":"urmialake","mode":"ground"},{"from":"urmialake","to":"mahabad","mode":"ground"},{"from":"mahabad","to":"bukan","mode":"ground"},{"from":"bukan","to":"shahrekord","mode":"ground"},{"from":"shahrekord","to":"tehran","mode":"ground"},{"from":"tehran","to":"van","mode":"ground"},{"from":"van","to":"ankara","mode":"ground"},{"from":"ankara","to":"sivas","mode":"ground"},{"from":"sivas","to":"trabzon","mode":"ground"},{"from":"trabzon","to":"istanbul","mode":"ground"},{"from":"istanbul","to":"isfahan","mode":"air"},{"from":"isfahan","to":"shahrekord","mode":"ground"},{"from":"shahrekord","to":"yerevan","mode":"air"},{"from":"yerevan","to":"gyumri","mode":"ground"},{"from":"gyumri","to":"sevan","mode":"ground"},{"from":"sevan","to":"goris","mode":"ground"},{"from":"goris","to":"yerevan","mode":"ground"},{"from":"yerevan","to":"frankfurt","mode":"air"},{"from":"frankfurt","to":"hannover","mode":"ground"},{"from":"hannover","to":"hamburg","mode":"ground"},{"from":"hamburg","to":"berlin","mode":"ground"},{"from":"berlin","to":"nuremberg","mode":"ground"},{"from":"nuremberg","to":"munich","mode":"ground"},{"from":"munich","to":"cologne","mode":"ground"},{"from":"cologne","to":"amsterdam","mode":"ground"},{"from":"amsterdam","to":"cologne","mode":"ground"},{"from":"cologne","to":"frankfurt","mode":"ground"},{"from":"frankfurt","to":"amsterdam","mode":"ground"},{"from":"amsterdam","to":"hamburg","mode":"ground"},{"from":"hamburg","to":"copenhagen","mode":"ground"},{"from":"copenhagen","to":"gdansk","mode":"ground"},{"from":"gdansk","to":"stockholm","mode":"air"},{"from":"stockholm","to":"frankfurt","mode":"air"},{"from":"frankfurt","to":"luxembourg","mode":"ground"},{"from":"luxembourg","to":"brussels","mode":"ground"},{"from":"brussels","to":"paris","mode":"ground"},{"from":"paris","to":"bilbao","mode":"air"},{"from":"bilbao","to":"mallorca","mode":"air"},{"from":"mallorca","to":"milan","mode":"air"},{"from":"milan","to":"venice","mode":"ground"},{"from":"venice","to":"cagliari","mode":"air"},{"from":"cagliari","to":"paris","mode":"air"},{"from":"paris","to":"zurich","mode":"ground"},{"from":"zurich","to":"vaduz","mode":"ground"},{"from":"vaduz","to":"innsbruck","mode":"ground"},{"from":"innsbruck","to":"munich","mode":"ground"},{"from":"munich","to":"prague","mode":"ground"},{"from":"prague","to":"nuremberg","mode":"ground"},{"from":"nuremberg","to":"frankfurt","mode":"ground"},{"from":"frankfurt","to":"seoul","mode":"air"},{"from":"seoul","to":"incheon","mode":"ground"},{"from":"incheon","to":"sokcho","mode":"ground"},{"from":"sokcho","to":"seoul","mode":"ground"},{"from":"seoul","to":"daegu","mode":"ground"},{"from":"daegu","to":"seoul","mode":"ground"},{"from":"seoul","to":"jeju","mode":"air"},{"from":"jeju","to":"seoul","mode":"air"},{"from":"seoul","to":"bangkok","mode":"air"},{"from":"bangkok","to":"nakhonpathom","mode":"ground"},{"from":"nakhonpathom","to":"bangkok","mode":"ground"},{"from":"bangkok","to":"phuket","mode":"air"},{"from":"phuket","to":"patong","mode":"ground"},{"from":"patong","to":"phiphi","mode":"ground"},{"from":"phiphi","to":"phuket","mode":"ground"},{"from":"phuket","to":"kualalumpur","mode":"air"},{"from":"kualalumpur","to":"genting","mode":"ground"},{"from":"genting","to":"kualalumpur","mode":"ground"},{"from":"kualalumpur","to":"colombo","mode":"air"},{"from":"colombo","to":"frankfurt","mode":"air"}];
+
+const DEG = Math.PI / 180;
+function greatCircle(a, b, steps) {
+  const p1 = a.lat*DEG, l1 = a.lng*DEG, p2 = b.lat*DEG, l2 = b.lng*DEG;
+  const d = 2*Math.asin(Math.sqrt(Math.sin((p2-p1)/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin((l2-l1)/2)**2));
+  if (!d) return [[a.lng, a.lat]];
+  const pts = []; let prev = a.lng;
+  for (let i = 0; i <= steps; i++) {
+    const f = i/steps, A = Math.sin((1-f)*d)/Math.sin(d), B = Math.sin(f*d)/Math.sin(d);
+    const x = A*Math.cos(p1)*Math.cos(l1) + B*Math.cos(p2)*Math.cos(l2);
+    const y = A*Math.cos(p1)*Math.sin(l1) + B*Math.cos(p2)*Math.sin(l2);
+    const z = A*Math.sin(p1) + B*Math.sin(p2);
+    const lat = Math.atan2(z, Math.hypot(x, y))/DEG;
+    let lng = Math.atan2(y, x)/DEG;
+    while (lng - prev > 180) lng -= 360;
+    while (prev - lng > 180) lng += 360;
+    prev = lng; pts.push([lng, lat]);
+  }
+  return pts;
+}
+
+const byId = Object.fromEntries(TRIPS.map(t => [t.id, t]));
+const arcs = { type: "FeatureCollection", features: LEGS.map(leg => {
+  const a = byId[leg.from], b = byId[leg.to];
+  if (!a || !b) return null;
+  const coords = greatCircle(a, b, leg.mode === "air" ? 64 : 24);
+  return coords.length < 2 ? null : { type: "Feature", properties: { mode: leg.mode }, geometry: { type: "LineString", coordinates: coords } };
+}).filter(Boolean) };
+
+document.getElementById("tm-stats").textContent =
+  TRIPS.length + " places \u00b7 " + new Set(TRIPS.map(t => t.country)).size +
+  " countries \u00b7 scroll to zoom, drag to rotate";
+
+const style = {
+  version: 8,
+  sources: {
+    satellite: { type: "raster", tileSize: 256, maxzoom: 19,
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      attribution: "Tiles \u00a9 Esri \u2014 Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community" },
+    labels: { type: "raster", tileSize: 256, maxzoom: 19,
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"] }
+  },
+  layers: [
+    { id: "bg", type: "background", paint: { "background-color": "#0b1a2b" } },
+    { id: "sat", type: "raster", source: "satellite" },
+    { id: "lbl", type: "raster", source: "labels", paint: { "raster-opacity": 0.9 } }
+  ]
+};
+
+const map = new maplibregl.Map({
+  container: "tm-map", style, center: [55, 33], zoom: 2.2, minZoom: 0, maxZoom: 19,
+  renderWorldCopies: false,
+  attributionControl: { compact: true }
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
+map.addControl(new maplibregl.FullscreenControl(), "top-right");
+
+map.on("style.load", () => {
+  try { map.setProjection({ type: "globe" }); } catch (e) {}
+  map.addSource("trip-arcs", { type: "geojson", data: arcs, lineMetrics: true });
+  map.addLayer({ id: "glow", type: "line", source: "trip-arcs",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-width": ["interpolate", ["linear"], ["zoom"], 1, 5, 8, 12], "line-opacity": 0.3, "line-blur": 4,
+      "line-color": ["case", ["==", ["get", "mode"], "air"], "#38bdf8", "#f97316"] } });
+  map.addLayer({ id: "ground", type: "line", source: "trip-arcs", filter: ["==", ["get", "mode"], "ground"],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-width": ["interpolate", ["linear"], ["zoom"], 1, 1.6, 8, 3.4], "line-color": "#fb923c", "line-opacity": 0.95 } });
+  map.addLayer({ id: "air", type: "line", source: "trip-arcs", filter: ["==", ["get", "mode"], "air"],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-width": ["interpolate", ["linear"], ["zoom"], 1, 1.4, 8, 2.6], "line-color": "#7dd3fc", "line-opacity": 0.9, "line-dasharray": [2, 2] } });
+});
+
+TRIPS.forEach(t => {
+  const el = document.createElement("button");
+  el.className = "tm-pin";
+  el.type = "button";
+  el.setAttribute("aria-label", t.city + ", " + t.country);
+  el.innerHTML = "<span>" + t.city + "</span>";
+  el.addEventListener("click", event => {
+    event.stopPropagation();
+    document.getElementById("tm-city").textContent = t.city;
+    document.getElementById("tm-country").textContent = t.country;
+    document.getElementById("tm-card").style.display = "block";
+    map.flyTo({ center: [t.lng, t.lat], zoom: Math.max(map.getZoom(), 7), speed: 1.2 });
+  });
+  new maplibregl.Marker({
+    element: el,
+    opacityWhenCovered: 0,
+    subpixelPositioning: true
+  }).setLngLat([t.lng, t.lat]).addTo(map);
+});
+
+const mapContainer = document.querySelector(".tm-wrap");
+if ("ResizeObserver" in window) {
+  new ResizeObserver(() => map.resize()).observe(mapContainer);
+} else {
+  window.addEventListener("resize", () => map.resize());
+}
+</script>
+</body>
+</html>
