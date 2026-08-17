@@ -46,16 +46,6 @@
   });
 
   /**
-   * Preloader
-   */
-  const preloader = document.querySelector('#preloader');
-  if (preloader) {
-    window.addEventListener('load', () => {
-      preloader.remove();
-    });
-  }
-
-  /**
    * Scroll top button
    */
   let scrollTop = document.querySelector('.scroll-top');
@@ -76,18 +66,11 @@
   window.addEventListener('load', toggleScrollTop);
   document.addEventListener('scroll', toggleScrollTop);
 
-  /**
-   * Animation on scroll function and init
-   */
-  function aosInit() {
-    AOS.init({
-      duration: 600,
-      easing: 'ease-in-out',
-      once: true,
-      mirror: false
-    });
+  // The contact area is a visual preview until a delivery service is connected.
+  const contactFormPreview = document.querySelector('.contact-form-preview');
+  if (contactFormPreview) {
+    contactFormPreview.addEventListener('submit', event => event.preventDefault());
   }
-  window.addEventListener('load', aosInit);
 
   /**
    * Init typed.js
